@@ -1,5 +1,7 @@
 # NOT — Network Optimization Tool
 
+![alt text](NOT.png)
+
 A production-grade Windows network optimization, telemetry, and DNS benchmarking desktop client built in Rust with **GPUI 0.3** (`gpui` + `gpui_platform`). Replaces `.ref/Network Optimization Tool.bat` with a fast, native-feeling, single-executable (`NOT.exe`) Windows 11 application.
 
 ## Workspace Organization
