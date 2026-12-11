@@ -1,0 +1,27 @@
+[package]
+name = "netopt-app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "GPUI 0.3 desktop client for NOT — Network Optimization Tool"
+
+[[bin]]
+name = "NOT"
+path = "src/main.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+anyhow.workspace = true
+chrono.workspace = true
+futures.workspace = true
+gpui.workspace = true
+gpui_platform.workspace = true
+netopt-core.workspace = true
+netopt-win.workspace = true
+tracing-subscriber.workspace = true
+
+[build-dependencies]
+embed-resource = "3.0"
+image = { version = "0.25", default-features = false, features = ["webp", "png"] }

@@ -1,0 +1,10 @@
+[build]
+# Use incremental compilation cleanly across the workspace
+incremental = true
+
+[alias]
+app = "run --bin NOT"
+app-release = "run --release --bin NOT"
+build-release = "build --release --bin NOT"
+check-all = "check --workspace --all-targets"
+test-all = "test --workspace"
