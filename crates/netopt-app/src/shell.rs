@@ -1,12 +1,13 @@
 use crate::actions::{
-    DismissModal, NavigateAudit, NavigateDashboard, NavigateDnsBench, NavigateOptimizations,
-    NavigateSettings, QuitApp, RefreshTelemetry, ToggleDryRun, ToggleTheme,
+    CycleTheme, DismissModal, NavigateAudit, NavigateDashboard, NavigateDnsBench,
+    NavigateOptimizations, NavigateSettings, QuitApp, RefreshTelemetry, ToggleDryRun,
 };
 use crate::components::{
-    ScrollAreaState, render_modal_overlay, render_sidebar, render_titlebar, render_toasts,
+    ScrollAreaState, render_modal_overlay, render_palette_popover, render_sidebar, render_titlebar,
+    render_toasts,
 };
 use crate::state::{AppStore, Route};
-use crate::theme::{AppTheme, ThemeMode};
+use crate::theme::{AppTheme, CatppuccinFlavor};
 use crate::views::{audit, dashboard, dns_bench, optimizations, settings};
 use gpui::{Context, Entity, FocusHandle, IntoElement, Render, Subscription, Window, div, prelude::*};
 
@@ -16,6 +17,7 @@ pub struct NetOptShell {
     store: Entity<AppStore>,
     focus_handle: FocusHandle,
     _store_sub: Subscription,
+    palette_open: bool,
     dashboard_scroll: ScrollAreaState,
     optimizations_scroll: ScrollAreaState,
     dns_scroll: ScrollAreaState,
@@ -40,6 +42,7 @@ impl NetOptShell {
             store,
             focus_handle,
             _store_sub: store_sub,
+            palette_open: false,
             dashboard_scroll: ScrollAreaState::new(),
             optimizations_scroll: ScrollAreaState::new(),
             dns_scroll: ScrollAreaState::new(),
@@ -50,14 +53,35 @@ impl NetOptShell {
         }
     }
 
-    pub fn toggle_theme(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    pub fn toggle_palette_popover(&mut self, cx: &mut Context<Self>) {
+        self.palette_open = !self.palette_open;
+        cx.notify();
+    }
+
+    pub fn close_palette_popover(&mut self, cx: &mut Context<Self>) {
+        if self.palette_open {
+            self.palette_open = false;
+            cx.notify();
+        }
+    }
+
+    pub fn set_flavor(
+        &mut self,
+        flavor: CatppuccinFlavor,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let backdrop = AppTheme::current(cx).backdrop;
+        cx.set_global(AppTheme::build(flavor, backdrop));
+        window.refresh();
+        cx.notify();
+    }
+
+    pub fn cycle_theme(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let current = AppTheme::current(cx);
-        let next_mode = match current.mode {
-            ThemeMode::ObsidianDark => ThemeMode::MicaDaylight,
-            ThemeMode::MicaDaylight => ThemeMode::ObsidianDark,
-        };
+        let next_flavor = current.flavor.next();
         let backdrop = current.backdrop;
-        cx.set_global(AppTheme::build(next_mode, backdrop));
+        cx.set_global(AppTheme::build(next_flavor, backdrop));
         window.refresh();
         cx.notify();
     }
@@ -126,18 +150,19 @@ impl Render for NetOptShell {
             .on_action(cx.listener(|this, _: &NavigateSettings, _, cx| {
                 this.store.update(cx, |s, cx| s.navigate(Route::Settings, cx));
             }))
-            .on_action(cx.listener(|this, _: &ToggleTheme, window, cx| {
-                this.toggle_theme(window, cx);
+            .on_action(cx.listener(|this, _: &CycleTheme, window, cx| {
+                this.cycle_theme(window, cx);
             }))
             .on_action(cx.listener(|this, _: &ToggleDryRun, _, cx| {
                 this.store.update(cx, |s, cx| s.toggle_dry_run(cx));
             }))
             .on_action(cx.listener(|this, _: &DismissModal, _, cx| {
+                this.close_palette_popover(cx);
                 this.store.update(cx, |s, cx| s.dismiss_modal(cx));
             }))
             .on_action(|_: &QuitApp, _, cx| cx.quit())
             // Custom frameless Windows 11 titlebar
-            .child(render_titlebar(&self.store, window, cx))
+            .child(render_titlebar(&self.store, self.palette_open, window, cx))
             // Main workspace split: Navigation rail + Active content view
             .child(
                 div()
@@ -156,6 +181,10 @@ impl Render for NetOptShell {
                             .child(active_page),
                     ),
             )
+            // Floating Catppuccin palette popover
+            .when(self.palette_open, |el| {
+                el.child(render_palette_popover(cx))
+            })
             // Floating toast stack
             .children(render_toasts(&self.store, cx))
             // Confirmation / Report modal scrim

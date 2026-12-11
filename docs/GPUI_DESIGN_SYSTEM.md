@@ -16,9 +16,10 @@ Inside `components/titlebar.rs`, regions are tagged with GPUI 0.3's `WindowContr
 - `WindowControlArea::Min` / `WindowControlArea::Close` — Native OS hit-testing.
 - `WindowControlArea::Max` — Tells Windows `WM_NCHITTEST` to return `HTMAXBUTTON`, enabling native **Windows 11 Snap Layouts** when hovering the maximize button.
 
-### 1.2 Live DWM Backdrop Material Switching
-`AppTheme` pairs two semantic polarity palettes (**Obsidian Dark** and **Mica Daylight**) with three Windows 11 DWM backdrop modes (`BackdropMaterial::{Mica, MicaAlt, Opaque}`).
-- When `Mica` or `MicaAlt` is active, outer shell surfaces (`app_bg`, `titlebar_bg`, `sidebar_bg`) use calibrated alpha channels (`0xC4`–`0xE0`) so desktop wallpaper luminance subtly bleeds through without sacrificing text contrast.
+### 1.2 Catppuccin Theme Engine & Live DWM Backdrop Switching
+`AppTheme` implements all **4 official Catppuccin flavors** (**Mocha**, **Macchiato**, **Frappé**, **Latte**) with their default palettes, paired with three Windows 11 DWM backdrop modes (`BackdropMaterial::{Mica, MicaAlt, Opaque}`).
+- Clicking the **Color Palette** icon in the titlebar opens a floating `palette_popover` for instant 1-click flavor switching.
+- When `Mica` or `MicaAlt` is active, outer shell surfaces (`app_bg`, `titlebar_bg`, `sidebar_bg`) use calibrated alpha channels (`0xCC`–`0xDD`) over Catppuccin `Base`, `Crust`, and `Mantle` so desktop wallpaper luminance subtly bleeds through without sacrificing text contrast.
 - Switching backdrop mode calls `window.set_background_appearance(mat.to_gpui())` + `window.refresh()` live with zero restart.
 
 ---
@@ -28,7 +29,7 @@ Inside `components/titlebar.rs`, regions are tagged with GPUI 0.3's `WindowContr
 ### 2.1 Radial Compliance Gauge (`components/gauge.rs`)
 Rather than shipping static images or text percentages, `health_gauge(score, &theme)` renders directly onto the GPU scene graph using GPUI's `canvas` + `PathBuilder`:
 - Samples 72-segment circular arcs with `StrokeOptions { line_width: 9.0, line_cap: LineCap::Round, .. }`.
-- Paints a full 360° background track followed by an active arc sweeping clockwise from 12 o'clock (`-π/2`), color-coded by compliance tier (`>=85%` Success Emerald, `>=50%` Accent Cyan, `<50%` Warning Amber).
+- Paints a full 360° background track followed by an active arc sweeping clockwise from 12 o'clock (`-π/2`), color-coded by compliance tier using Catppuccin semantic tokens (`>=85%` Green, `>=50%` Mauve Accent, `<50%` Yellow).
 
 ### 2.2 Themed Interactive Vertical Scrollbar (`components/scrollbar.rs`)
 GPUI's `overflow_y_scroll()` handles wheel scrolling natively without drawing OS scrollbars. `components/scrollbar.rs` adds a matching, click-and-drag right-edge scrollbar across **every** scrolling view and sub-section:
@@ -39,7 +40,7 @@ GPUI's `overflow_y_scroll()` handles wheel scrolling natively without drawing OS
 
 ### 2.3 Embedded Vector & Raster Asset Pipeline (`assets.rs`)
 `EmbeddedAssets` implements `gpui::AssetSource` with zero external runtime files:
-- 20 minimal Lucide-style stroke SVG icons embedded as `&'static str` byte slices (tinted dynamically via `.text_color(...)`).
+- 19 minimal Lucide-style stroke SVG icons (including `palette.svg` for the Catppuccin theme picker) embedded as `&'static str` byte slices (tinted dynamically via `.text_color(...)`).
 - Compact 64×64 PNG app icon generated at compile time by `build.rs` into `OUT_DIR/titlebar_icon.png` and rendered via `img("icons/app_icon.png")`.
 
 ### 2.4 Animations (`components/primitives.rs`)
@@ -64,7 +65,7 @@ All shortcuts are bound via `gpui::actions!` + `cx.bind_keys(...)` and handled o
 | :--- | :--- | :--- |
 | `Ctrl+1` .. `Ctrl+5` | `Navigate*` | Instant route switch across all 5 views |
 | `Ctrl+R` | `RefreshTelemetry` | Triggers async NIC + 27-tweak HKLM rescan |
-| `Ctrl+T` | `ToggleTheme` | Hot-swaps Obsidian Dark / Mica Daylight |
+| `Ctrl+T` | `CycleTheme` | Cycles Catppuccin flavors (Mocha → Macchiato → Frappé → Latte) |
 | `Ctrl+D` | `ToggleDryRun` | Toggles Dry-Run simulation vs. Live mode |
 | `Escape` | `DismissModal` | Closes active confirmation or report modal |
 | `Ctrl+Q` | `QuitApp` | Exits cleanly |

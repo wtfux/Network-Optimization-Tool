@@ -19,8 +19,8 @@ flowchart TD
         Shell["shell.rs (NetOptShell + ScrollAreaState + Key Actions)"]
         Store["state.rs (Entity<AppStore> + Async Task Orchestrator)"]
         Views["views/* (Dashboard, Optimizations, DNS Bench, Audit, Settings)"]
-        Components["components/* (Titlebar, Sidebar, Gauge, Scrollbar, Modal, Toast)"]
-        Theme["theme.rs (Global AppTheme + BackdropMaterial)"]
+        Components["components/* (Titlebar, PalettePopover, Sidebar, Gauge, Scrollbar, Modal, Toast)"]
+        Theme["theme.rs (Global AppTheme: Catppuccin Mocha/Macchiato/Frappé/Latte + BackdropMaterial)"]
         Assets["assets.rs (Embedded SVG + build.rs 64px PNG)"]
     end
 

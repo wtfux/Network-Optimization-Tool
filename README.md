@@ -1,6 +1,6 @@
 # NOT — Network Optimization Tool
 
-![alt text](NOT.png)
+![alt text](image.png)
 
 A production-grade Windows network optimization, telemetry, and DNS benchmarking desktop client built in Rust with **GPUI 0.3** (`gpui` + `gpui_platform`). Replaces `.ref/Network Optimization Tool.bat` with a fast, native-feeling, single-executable (`NOT.exe`) Windows 11 application.
 
@@ -39,17 +39,17 @@ Network Optimization Tool/
         └── src/
             ├── main.rs                # GPUI bootstrap (1260×940), Mica backdrop, transparent titlebar
             ├── assets.rs              # Embedded SVG & PNG AssetSource (zero external runtime files)
-            ├── theme.rs               # Global Obsidian Dark / Mica Daylight + Windows 11 Mica toggle
+            ├── theme.rs               # Official Catppuccin themes (Mocha, Macchiato, Frappé, Latte) + Mica
             ├── actions.rs             # Typed GPUI actions & Windows keyboard shortcuts
             ├── state.rs               # Reactive Entity<AppStore> + background executor async tasks
             ├── shell.rs               # Root NetOptShell view with scrollbars, modal & toast layers
-            ├── components/            # Custom canvas gauge, frameless titlebar, scrollbar, sidebar, primitives
+            ├── components/            # Custom canvas gauge, frameless titlebar, Catppuccin palette popover, scrollbar, sidebar, primitives
             └── views/                 # Overview, Optimizations, DNS Benchmark, Snapshots & Revert, Preferences
 ```
 
 ## Key Capabilities
 
-- **Native Windows 11 Experience:** Frameless custom titlebar with GPUI 0.3 `WindowControlArea::{Drag, Min, Max, Close}` (supporting Aero Snap & Windows 11 Snap Layouts), live-switchable **Windows 11 Mica / Mica Alt / Opaque** backdrop materials, embedded 7-size Win32 `.ico` (Resource ID `1`), and `VS_VERSION_INFO` Explorer/Task Manager metadata.
+- **Native Windows 11 Experience & Catppuccin Themes:** Frameless custom titlebar with GPUI 0.3 `WindowControlArea::{Drag, Min, Max, Close}` (supporting Aero Snap & Windows 11 Snap Layouts), a titlebar Color Palette picker for all 4 official **Catppuccin** themes (**Mocha**, **Macchiato**, **Frappé**, **Latte**), live-switchable **Windows 11 Mica / Mica Alt / Opaque** backdrop materials, embedded 7-size Win32 `.ico` (Resource ID `1`), and `VS_VERSION_INFO` Explorer/Task Manager metadata.
 - **Custom GPU Vector UI:** Radial Optimization Posture Gauge rendered on GPU via `canvas` + `PathBuilder`, themed interactive right-edge scrollbars across every scrolling section and sub-section, embedded vector icons, and animated telemetry indicators.
 - **Zero-Freeze Concurrency:** All Windows registry scans, `netsh`/PowerShell queries, and 20-server Win32 `IcmpSendEcho` DNS probes run off the UI thread via `cx.background_executor()`, streaming live updates into `Entity<AppStore>`.
 - **Enterprise Safety:** Launches cleanly as a Standard User in **Dry-Run Simulation** mode for safe read-only inspection and DNS benchmarking, supports 1-click in-app **UAC Elevation**, exports timestamped JSON snapshots (`not-snapshot-<timestamp>.json`), and provides full factory-default rollback.
@@ -76,7 +76,7 @@ cargo build-release
 | :--- | :--- |
 | `Ctrl+1` – `Ctrl+5` | Switch workspace views |
 | `Ctrl+R` | Rescan active NIC & HKLM registry |
-| `Ctrl+T` | Toggle Obsidian Dark / Mica Daylight theme |
+| `Ctrl+T` | Cycle Catppuccin flavor (Mocha / Macchiato / Frappé / Latte) |
 | `Ctrl+D` | Toggle Dry-Run Simulation mode |
 | `Escape` | Dismiss active modal dialog |
 | `Ctrl+Q` | Quit NOT |

@@ -3,7 +3,7 @@ use crate::components::{
     toggle_switch, with_vertical_scrollbar,
 };
 use crate::state::AppStore;
-use crate::theme::{AppTheme, BackdropMaterial, ThemeMode};
+use crate::theme::{AppTheme, BackdropMaterial, CatppuccinFlavor, hex_alpha};
 use gpui::{Context, Entity, IntoElement, div, prelude::*, px};
 
 pub fn render_settings(
@@ -15,6 +15,7 @@ pub fn render_settings(
     let store = store_entity.read(cx);
     let dry_run = store.dry_run;
     let is_admin = store.privilege.is_admin();
+    let active_flavor = theme.flavor;
 
     let store_dry = store_entity.clone();
     let store_elevate = store_entity.clone();
@@ -33,22 +34,14 @@ pub fn render_settings(
         .pr_7()
         .gap_5()
         .child(section_header(
-            "Client Preferences & Windows Integration",
-            "Configure Windows 11 DWM Mica material, theme polarity, execution safety, and UAC elevation.",
+            "Client Preferences & Catppuccin Theme",
+            "Select a Catppuccin flavor, Windows 11 Mica backdrop surface, and UAC execution safety.",
             &theme,
         ))
-        // Appearance & Windows 11 Material
+        // Catppuccin Theme & Windows 11 Surface Card
         .child(
             card(&theme)
                 .gap_4()
-                .child(
-                    div()
-                        .text_sm()
-                        .font_weight(gpui::FontWeight::SEMIBOLD)
-                        .text_color(theme.text_primary)
-                        .child("Appearance & Native Windows 11 Surface"),
-                )
-                // Theme Polarity
                 .child(
                     div()
                         .flex()
@@ -57,66 +50,113 @@ pub fn render_settings(
                         .child(
                             div()
                                 .flex()
-                                .flex_col()
-                                .gap(px(2.0))
+                                .items_center()
+                                .gap_2()
+                                .child(icon("icons/palette.svg", 16.0, theme.accent))
                                 .child(
                                     div()
                                         .text_sm()
-                                        .font_weight(gpui::FontWeight::MEDIUM)
+                                        .font_weight(gpui::FontWeight::SEMIBOLD)
                                         .text_color(theme.text_primary)
-                                        .child("Color Theme"),
-                                )
-                                .child(
-                                    div()
-                                        .text_xs()
-                                        .text_color(theme.text_secondary)
-                                        .child("Switch instantly between Obsidian Dark and Mica Daylight (Ctrl+T)."),
+                                        .child("Catppuccin Color Schemes"),
                                 ),
+                        )
+                        .child(badge(
+                            format!("Catppuccin {}", active_flavor.label()),
+                            BadgeTone::Accent,
+                            &theme,
+                        )),
+                )
+                // All 4 Catppuccin Flavors
+                .child(
+                    div()
+                        .flex()
+                        .flex_col()
+                        .gap_2()
+                        .child(
+                            div()
+                                .text_xs()
+                                .font_weight(gpui::FontWeight::MEDIUM)
+                                .text_color(theme.text_secondary)
+                                .child("Flavor (Cycle anytime with Ctrl+T or the titlebar palette icon)"),
                         )
                         .child(
                             div()
                                 .flex()
-                                .gap_2()
-                                .child(action_button(
-                                    "set-theme-dark",
-                                    "Obsidian Dark",
-                                    Some("icons/moon.svg"),
-                                    if theme.mode == ThemeMode::ObsidianDark {
-                                        ButtonVariant::Primary
-                                    } else {
-                                        ButtonVariant::Secondary
-                                    },
-                                    false,
-                                    &theme,
-                                    |window, cx| {
-                                        let backdrop = AppTheme::current(cx).backdrop;
-                                        cx.set_global(AppTheme::build(
-                                            ThemeMode::ObsidianDark,
-                                            backdrop,
-                                        ));
-                                        window.refresh();
-                                    },
-                                ))
-                                .child(action_button(
-                                    "set-theme-light",
-                                    "Mica Daylight",
-                                    Some("icons/sun.svg"),
-                                    if theme.mode == ThemeMode::MicaDaylight {
-                                        ButtonVariant::Primary
-                                    } else {
-                                        ButtonVariant::Secondary
-                                    },
-                                    false,
-                                    &theme,
-                                    |window, cx| {
-                                        let backdrop = AppTheme::current(cx).backdrop;
-                                        cx.set_global(AppTheme::build(
-                                            ThemeMode::MicaDaylight,
-                                            backdrop,
-                                        ));
-                                        window.refresh();
-                                    },
-                                )),
+                                .flex_wrap()
+                                .gap_3()
+                                .children(CatppuccinFlavor::ALL.iter().copied().map(|flavor| {
+                                    let selected = flavor == active_flavor;
+                                    let fp = flavor.palette();
+
+                                    div()
+                                        .id(("set-flavor", flavor as usize))
+                                        .flex()
+                                        .flex_col()
+                                        .gap_2()
+                                        .w(px(210.0))
+                                        .p_3()
+                                        .rounded_xl()
+                                        .cursor_pointer()
+                                        .bg(if selected {
+                                            theme.accent_soft
+                                        } else {
+                                            theme.surface_elevated
+                                        })
+                                        .border_1()
+                                        .border_color(if selected {
+                                            theme.accent
+                                        } else {
+                                            theme.border_subtle
+                                        })
+                                        .hover(|s| s.bg(theme.surface_hover))
+                                        .on_click(cx.listener(move |this, _, window, cx| {
+                                            this.set_flavor(flavor, window, cx);
+                                        }))
+                                        .child(
+                                            div()
+                                                .flex()
+                                                .items_center()
+                                                .justify_between()
+                                                .child(
+                                                    div()
+                                                        .text_sm()
+                                                        .font_weight(gpui::FontWeight::SEMIBOLD)
+                                                        .text_color(theme.text_primary)
+                                                        .child(format!(
+                                                            "Catppuccin {}",
+                                                            flavor.label()
+                                                        )),
+                                                )
+                                                .when(selected, |el| {
+                                                    el.child(icon(
+                                                        "icons/check.svg",
+                                                        13.0,
+                                                        theme.accent,
+                                                    ))
+                                                }),
+                                        )
+                                        .child(
+                                            div()
+                                                .text_xs()
+                                                .text_color(theme.text_secondary)
+                                                .child(flavor.subtitle()),
+                                        )
+                                        .child(
+                                            div()
+                                                .flex()
+                                                .items_center()
+                                                .gap_1()
+                                                .pt_1()
+                                                .child(color_chip(fp.crust, theme.border))
+                                                .child(color_chip(fp.mantle, theme.border))
+                                                .child(color_chip(fp.base, theme.border))
+                                                .child(color_chip(fp.surface1, theme.border))
+                                                .child(color_chip(fp.mauve, theme.border))
+                                                .child(color_chip(fp.green, theme.border))
+                                                .child(color_chip(fp.red, theme.border)),
+                                        )
+                                })),
                         ),
                 )
                 // Windows 11 Backdrop Material
@@ -125,6 +165,7 @@ pub fn render_settings(
                         .flex()
                         .items_center()
                         .justify_between()
+                        .gap_4()
                         .pt_3()
                         .border_t_1()
                         .border_color(theme.border_subtle)
@@ -172,8 +213,8 @@ pub fn render_settings(
                                             false,
                                             &theme,
                                             move |window, cx| {
-                                                let mode = AppTheme::current(cx).mode;
-                                                cx.set_global(AppTheme::build(mode, mat));
+                                                let flavor = AppTheme::current(cx).flavor;
+                                                cx.set_global(AppTheme::build(flavor, mat));
                                                 window.set_background_appearance(mat.to_gpui());
                                                 window.refresh();
                                             },
@@ -315,9 +356,9 @@ pub fn render_settings(
                             [
                                 ("Ctrl+1..5", "Switch views"),
                                 ("Ctrl+R", "Rescan NIC & Registry"),
-                                ("Ctrl+T", "Toggle Dark / Light theme"),
+                                ("Ctrl+T", "Cycle Catppuccin flavor"),
                                 ("Ctrl+D", "Toggle Dry-Run simulation"),
-                                ("Escape", "Dismiss modal dialog"),
+                                ("Escape", "Dismiss modal / palette"),
                                 ("Ctrl+Q", "Exit application"),
                             ]
                             .into_iter()
@@ -345,4 +386,13 @@ pub fn render_settings(
         );
 
     with_vertical_scrollbar(content, scroll, &theme)
+}
+
+fn color_chip(rgb24: u32, border: gpui::Hsla) -> impl IntoElement {
+    div()
+        .size(px(14.0))
+        .rounded_full()
+        .bg(hex_alpha(rgb24, 0xFF))
+        .border_1()
+        .border_color(border)
 }

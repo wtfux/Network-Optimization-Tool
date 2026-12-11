@@ -9,6 +9,7 @@ use gpui::{Context, Entity, IntoElement, Window, WindowControlArea, div, img, pr
 /// window dragging, Aero Snap, and Windows 11 Snap Layouts natively on hover!
 pub fn render_titlebar(
     store_entity: &Entity<AppStore>,
+    palette_open: bool,
     window: &Window,
     cx: &mut Context<crate::shell::NetOptShell>,
 ) -> impl IntoElement {
@@ -18,7 +19,6 @@ pub fn render_titlebar(
     let dry_run = store.dry_run;
     let is_scanning = store.is_scanning;
     let is_maximized = window.is_maximized();
-    let is_dark = theme.is_dark();
 
     let store_elevate = store_entity.clone();
     let store_refresh = store_entity.clone();
@@ -131,28 +131,33 @@ pub fn render_titlebar(
                             icon("icons/refresh.svg", 14.0, theme.text_secondary).into_any_element()
                         }),
                 )
-                // Theme toggle icon button
+                // Catppuccin Color Palette picker icon button
                 .child(
                     div()
-                        .id("titlebar-theme")
+                        .id("titlebar-palette")
                         .flex()
                         .items_center()
                         .justify_center()
                         .size(px(28.0))
                         .rounded_md()
                         .cursor_pointer()
+                        .when(palette_open, |el| {
+                            el.bg(theme.accent_soft)
+                                .border_1()
+                                .border_color(theme.accent_border)
+                        })
                         .hover(|s| s.bg(theme.surface_hover))
-                        .on_click(cx.listener(|this, _, window, cx| {
-                            this.toggle_theme(window, cx);
+                        .on_click(cx.listener(|this, _, _, cx| {
+                            this.toggle_palette_popover(cx);
                         }))
                         .child(icon(
-                            if is_dark {
-                                "icons/sun.svg"
-                            } else {
-                                "icons/moon.svg"
-                            },
+                            "icons/palette.svg",
                             14.0,
-                            theme.text_secondary,
+                            if palette_open {
+                                theme.accent
+                            } else {
+                                theme.text_secondary
+                            },
                         )),
                 )
                 // Divider before OS caption buttons

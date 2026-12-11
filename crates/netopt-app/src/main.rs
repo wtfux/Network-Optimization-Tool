@@ -13,7 +13,7 @@ use crate::actions::bind_default_keys;
 use crate::assets::EmbeddedAssets;
 use crate::shell::NetOptShell;
 use crate::state::AppStore;
-use crate::theme::{AppTheme, BackdropMaterial, ThemeMode};
+use crate::theme::{AppTheme, BackdropMaterial, CatppuccinFlavor};
 use gpui::{
     App, Bounds, SharedString, TitlebarOptions, WindowBounds, WindowOptions, prelude::*, px, size,
 };
@@ -33,7 +33,7 @@ fn main() {
         .with_assets(EmbeddedAssets)
         .run(|cx: &mut App| {
             let backdrop = BackdropMaterial::Mica;
-            cx.set_global(AppTheme::build(ThemeMode::ObsidianDark, backdrop));
+            cx.set_global(AppTheme::build(CatppuccinFlavor::Mocha, backdrop));
             bind_default_keys(cx);
 
             let backend = Arc::new(WindowsBackend::new());

@@ -11,6 +11,7 @@ Adopt standalone **GPUI 0.3.0** (`gpui` + `gpui_platform`) with:
 - Transparent custom titlebar (`TitlebarOptions { appears_transparent: true }`).
 - Native Windows 11 DWM backdrop (`WindowBackgroundAppearance::MicaBackdrop` / `MicaAltBackdrop` / `Opaque`), switchable live at runtime.
 - `WindowControlArea::{Drag, Min, Max, Close}` for native OS window dragging and Windows 11 Snap Layouts.
+- All 4 official **Catppuccin** color schemes (**Mocha**, **Macchiato**, **Frappé**, **Latte**) accessible via a titlebar Color Palette popover and `Ctrl+T` cycling.
 - Custom GPU-rendered `canvas` + `PathBuilder` health gauge and interactive `ScrollHandle`-backed right-edge scrollbars.
 
 ## Consequences

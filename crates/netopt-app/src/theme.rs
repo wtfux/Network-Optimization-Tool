@@ -1,10 +1,136 @@
 use gpui::{App, Global, Hsla, WindowBackgroundAppearance, rgba};
 
-/// Visual theme polarity.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ThemeMode {
-    ObsidianDark,
-    MicaDaylight,
+/// All 4 official Catppuccin color scheme flavors.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum CatppuccinFlavor {
+    Mocha,
+    Macchiato,
+    Frappe,
+    Latte,
+}
+
+impl CatppuccinFlavor {
+    pub const ALL: &'static [Self] = &[Self::Mocha, Self::Macchiato, Self::Frappe, Self::Latte];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Mocha => "Mocha",
+            Self::Macchiato => "Macchiato",
+            Self::Frappe => "Frappé",
+            Self::Latte => "Latte",
+        }
+    }
+
+    pub fn subtitle(self) -> &'static str {
+        match self {
+            Self::Mocha => "Deep soothing dark",
+            Self::Macchiato => "Medium contrast dark",
+            Self::Frappe => "Muted soft dark",
+            Self::Latte => "Crisp pastel light",
+        }
+    }
+
+    pub fn is_light(self) -> bool {
+        self == Self::Latte
+    }
+
+    pub fn next(self) -> Self {
+        match self {
+            Self::Mocha => Self::Macchiato,
+            Self::Macchiato => Self::Frappe,
+            Self::Frappe => Self::Latte,
+            Self::Latte => Self::Mocha,
+        }
+    }
+
+    /// Official Catppuccin color tokens for each flavor (24-bit RGB hex).
+    pub const fn palette(self) -> CatppuccinPalette {
+        match self {
+            Self::Mocha => CatppuccinPalette {
+                mauve: 0xCBA6F7,
+                red: 0xF38BA8,
+                yellow: 0xF9E2AF,
+                green: 0xA6E3A1,
+                text: 0xCDD6F4,
+                subtext0: 0xA6ADC8,
+                overlay1: 0x7F849C,
+                overlay0: 0x6C7086,
+                surface2: 0x585B70,
+                surface1: 0x45475A,
+                surface0: 0x313244,
+                base: 0x1E1E2E,
+                mantle: 0x181825,
+                crust: 0x11111B,
+            },
+            Self::Macchiato => CatppuccinPalette {
+                mauve: 0xC6A0F6,
+                red: 0xED8796,
+                yellow: 0xEED49F,
+                green: 0xA6DA95,
+                text: 0xCAD3F5,
+                subtext0: 0xA5ADCB,
+                overlay1: 0x8087A2,
+                overlay0: 0x6E738D,
+                surface2: 0x5B6078,
+                surface1: 0x494D64,
+                surface0: 0x363A4F,
+                base: 0x24273A,
+                mantle: 0x1E2030,
+                crust: 0x181926,
+            },
+            Self::Frappe => CatppuccinPalette {
+                mauve: 0xCA9EE6,
+                red: 0xE78284,
+                yellow: 0xE5C890,
+                green: 0xA6D189,
+                text: 0xC6D0F5,
+                subtext0: 0xA5ADCE,
+                overlay1: 0x838BA7,
+                overlay0: 0x737994,
+                surface2: 0x626880,
+                surface1: 0x51576D,
+                surface0: 0x414559,
+                base: 0x303446,
+                mantle: 0x292C3C,
+                crust: 0x232634,
+            },
+            Self::Latte => CatppuccinPalette {
+                mauve: 0x8839EF,
+                red: 0xD20F39,
+                yellow: 0xDF8E1D,
+                green: 0x40A02B,
+                text: 0x4C4F69,
+                subtext0: 0x6C6F85,
+                overlay1: 0x8C8FA1,
+                overlay0: 0x9CA0B0,
+                surface2: 0xACB0BE,
+                surface1: 0xBCC0CC,
+                surface0: 0xCCD0DA,
+                base: 0xEFF1F5,
+                mantle: 0xE6E9EF,
+                crust: 0xDCE0E8,
+            },
+        }
+    }
+}
+
+/// Core Catppuccin color specification for a single flavor.
+#[derive(Debug, Clone, Copy)]
+pub struct CatppuccinPalette {
+    pub mauve: u32,
+    pub red: u32,
+    pub yellow: u32,
+    pub green: u32,
+    pub text: u32,
+    pub subtext0: u32,
+    pub overlay1: u32,
+    pub overlay0: u32,
+    pub surface2: u32,
+    pub surface1: u32,
+    pub surface0: u32,
+    pub base: u32,
+    pub mantle: u32,
+    pub crust: u32,
 }
 
 /// Windows 11 DWM backdrop surface material exposed natively through GPUI 0.3.
@@ -33,13 +159,13 @@ impl BackdropMaterial {
     }
 }
 
-/// Semantic Fluent-inspired GPUI Theme registered as a [`Global`] in the app context.
+/// Semantic Catppuccin GPUI Theme registered as a [`Global`] in the app context.
 #[derive(Debug, Clone)]
 pub struct AppTheme {
-    pub mode: ThemeMode,
+    pub flavor: CatppuccinFlavor,
     pub backdrop: BackdropMaterial,
 
-    // Window & layout surfaces (alpha-tuned so Windows 11 Mica subtly bleeds through)
+    // Window & layout surfaces (alpha-calibrated so Windows 11 Mica subtly bleeds through)
     pub app_bg: Hsla,
     pub titlebar_bg: Hsla,
     pub sidebar_bg: Hsla,
@@ -85,106 +211,106 @@ pub struct AppTheme {
 impl Global for AppTheme {}
 
 impl AppTheme {
-    pub fn obsidian_dark(backdrop: BackdropMaterial) -> Self {
+    pub fn build(flavor: CatppuccinFlavor, backdrop: BackdropMaterial) -> Self {
+        let p = flavor.palette();
         let mica = backdrop != BackdropMaterial::Opaque;
+        let is_light = flavor.is_light();
+
+        let accent: Hsla = hex_alpha(p.mauve, 0xFF);
+        let accent_hover = if is_light {
+            Hsla {
+                l: (accent.l - 0.06).clamp(0.0, 1.0),
+                ..accent
+            }
+        } else {
+            Hsla {
+                l: (accent.l + 0.06).clamp(0.0, 1.0),
+                ..accent
+            }
+        };
+
+        let danger: Hsla = hex_alpha(p.red, 0xFF);
+        let danger_hover = if is_light {
+            Hsla {
+                l: (danger.l - 0.06).clamp(0.0, 1.0),
+                ..danger
+            }
+        } else {
+            Hsla {
+                l: (danger.l + 0.05).clamp(0.0, 1.0),
+                ..danger
+            }
+        };
+
+        let (surface, surface_elevated, surface_hover, surface_active) = if is_light {
+            (
+                hex_alpha(0xFFFFFF, 0xF5),
+                hex_alpha(p.base, 0xFA),
+                hex_alpha(p.mantle, 0xFF),
+                hex_alpha(p.surface0, 0xFF),
+            )
+        } else {
+            (
+                hex_alpha(p.mantle, 0xF0),
+                hex_alpha(p.surface0, 0xF5),
+                hex_alpha(p.surface1, 0xFF),
+                hex_alpha(p.surface2, 0xFF),
+            )
+        };
+
         Self {
-            mode: ThemeMode::ObsidianDark,
+            flavor,
             backdrop,
-            app_bg: if mica { rgba(0x0B0F17D9).into() } else { rgba(0x0B0F17FF).into() },
-            titlebar_bg: if mica { rgba(0x090D14C8).into() } else { rgba(0x090D14FF).into() },
-            sidebar_bg: if mica { rgba(0x0E131DC4).into() } else { rgba(0x0E131DFF).into() },
-            surface: rgba(0x131926F2).into(),
-            surface_elevated: rgba(0x1A2233FA).into(),
-            surface_hover: rgba(0x212B40FF).into(),
-            surface_active: rgba(0x28354FFF).into(),
 
-            border: rgba(0xFFFFFF18).into(),
-            border_subtle: rgba(0xFFFFFF0D).into(),
-            border_focus: rgba(0x38BDF8B0).into(),
+            app_bg: hex_alpha(p.base, if mica { 0xDD } else { 0xFF }),
+            titlebar_bg: hex_alpha(p.crust, if mica { 0xD2 } else { 0xFF }),
+            sidebar_bg: hex_alpha(p.mantle, if mica { 0xCC } else { 0xFF }),
+            surface,
+            surface_elevated,
+            surface_hover,
+            surface_active,
 
-            text_primary: rgba(0xF1F5F9FF).into(),
-            text_secondary: rgba(0x94A3B8FF).into(),
-            text_muted: rgba(0x64748BFF).into(),
-            text_on_accent: rgba(0x04111CFF).into(),
+            border: hex_alpha(p.surface1, 0xC8),
+            border_subtle: hex_alpha(p.surface0, 0x99),
+            border_focus: hex_alpha(p.mauve, 0xB8),
 
-            accent: rgba(0x38BDF8FF).into(),
-            accent_hover: rgba(0x7DD3FCFF).into(),
-            accent_soft: rgba(0x38BDF81F).into(),
-            accent_border: rgba(0x38BDF84D).into(),
+            text_primary: hex_alpha(p.text, 0xFF),
+            text_secondary: hex_alpha(p.subtext0, 0xFF),
+            text_muted: hex_alpha(if is_light { p.overlay1 } else { p.overlay0 }, 0xFF),
+            text_on_accent: if is_light {
+                hex_alpha(0xFFFFFF, 0xFF)
+            } else {
+                hex_alpha(p.crust, 0xFF)
+            },
 
-            success: rgba(0x34D399FF).into(),
-            success_soft: rgba(0x10B9811F).into(),
-            success_border: rgba(0x10B9814D).into(),
+            accent,
+            accent_hover,
+            accent_soft: hex_alpha(p.mauve, if is_light { 0x1E } else { 0x24 }),
+            accent_border: hex_alpha(p.mauve, if is_light { 0x55 } else { 0x5E }),
 
-            warning: rgba(0xFBBF24FF).into(),
-            warning_soft: rgba(0xF59E0B1F).into(),
-            warning_border: rgba(0xF59E0B4D).into(),
+            success: hex_alpha(p.green, 0xFF),
+            success_soft: hex_alpha(p.green, if is_light { 0x1E } else { 0x22 }),
+            success_border: hex_alpha(p.green, if is_light { 0x55 } else { 0x58 }),
 
-            danger: rgba(0xFB7185FF).into(),
-            danger_hover: rgba(0xFDA4AFFF).into(),
-            danger_soft: rgba(0xF43F5E1F).into(),
-            danger_border: rgba(0xF43F5E4D).into(),
+            warning: hex_alpha(p.yellow, 0xFF),
+            warning_soft: hex_alpha(p.yellow, 0x22),
+            warning_border: hex_alpha(p.yellow, 0x58),
 
-            modal_scrim: rgba(0x020617B8).into(),
-        }
-    }
+            danger,
+            danger_hover,
+            danger_soft: hex_alpha(p.red, if is_light { 0x1C } else { 0x22 }),
+            danger_border: hex_alpha(p.red, if is_light { 0x52 } else { 0x58 }),
 
-    pub fn mica_daylight(backdrop: BackdropMaterial) -> Self {
-        let mica = backdrop != BackdropMaterial::Opaque;
-        Self {
-            mode: ThemeMode::MicaDaylight,
-            backdrop,
-            app_bg: if mica { rgba(0xF4F7FBE0).into() } else { rgba(0xF4F7FBFF).into() },
-            titlebar_bg: if mica { rgba(0xEEF2F7CC).into() } else { rgba(0xEEF2F7FF).into() },
-            sidebar_bg: if mica { rgba(0xE9EEF6CC).into() } else { rgba(0xE9EEF6FF).into() },
-            surface: rgba(0xFFFFFFFA).into(),
-            surface_elevated: rgba(0xF8FAFCFF).into(),
-            surface_hover: rgba(0xEFF4FAFF).into(),
-            surface_active: rgba(0xE2EAF4FF).into(),
-
-            border: rgba(0x0F172A1C).into(),
-            border_subtle: rgba(0x0F172A0F).into(),
-            border_focus: rgba(0x0284C7B0).into(),
-
-            text_primary: rgba(0x0F172AFF).into(),
-            text_secondary: rgba(0x475569FF).into(),
-            text_muted: rgba(0x64748BFF).into(),
-            text_on_accent: rgba(0xFFFFFFFF).into(),
-
-            accent: rgba(0x0284C7FF).into(),
-            accent_hover: rgba(0x0369A1FF).into(),
-            accent_soft: rgba(0x0284C718).into(),
-            accent_border: rgba(0x0284C745).into(),
-
-            success: rgba(0x059669FF).into(),
-            success_soft: rgba(0x05966916).into(),
-            success_border: rgba(0x05966940).into(),
-
-            warning: rgba(0xD97706FF).into(),
-            warning_soft: rgba(0xD9770618).into(),
-            warning_border: rgba(0xD9770640).into(),
-
-            danger: rgba(0xE11D48FF).into(),
-            danger_hover: rgba(0xBE123CFF).into(),
-            danger_soft: rgba(0xE11D4816).into(),
-            danger_border: rgba(0xE11D4840).into(),
-
-            modal_scrim: rgba(0x0F172A7A).into(),
-        }
-    }
-
-    pub fn build(mode: ThemeMode, backdrop: BackdropMaterial) -> Self {
-        match mode {
-            ThemeMode::ObsidianDark => Self::obsidian_dark(backdrop),
-            ThemeMode::MicaDaylight => Self::mica_daylight(backdrop),
+            modal_scrim: hex_alpha(p.crust, if is_light { 0x80 } else { 0xBF }),
         }
     }
 
     pub fn current(cx: &App) -> &Self {
         cx.global::<Self>()
     }
+}
 
-    pub fn is_dark(&self) -> bool {
-        self.mode == ThemeMode::ObsidianDark
-    }
+/// Converts a 24-bit RGB hex value + 8-bit alpha channel into a GPUI [`Hsla`].
+pub fn hex_alpha(rgb24: u32, alpha: u8) -> Hsla {
+    rgba((rgb24 << 8) | u32::from(alpha)).into()
 }

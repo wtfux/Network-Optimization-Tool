@@ -39,7 +39,7 @@ This ledger transparently documents everything intentionally deferred during ini
 
 ### Phase 3 — Multi-Adapter Selection & Persistent User Preferences
 - **Multi-NIC Selector:** Allow selecting among multiple active physical adapters (e.g., dual Ethernet or Ethernet + Wi-Fi) instead of auto-selecting the first non-virtual `Up` adapter.
-- **Persistent Config (`%APPDATA%\NOT\config.toml`):** Persist chosen theme polarity, Windows 11 Mica backdrop material, last active preset, custom profile selections, and window geometry across restarts.
+- **Persistent Config (`%APPDATA%\NOT\config.toml`):** Persist chosen Catppuccin flavor, Windows 11 Mica backdrop material, last active preset, custom profile selections, and window geometry across restarts.
 
 ### Phase 4 — Production Distribution & Security Hardening
 - **Code Signing (Authenticode):** Sign `NOT.exe` with an EV/OV code-signing certificate so Windows SmartScreen and UAC display a verified publisher rather than "Unknown Publisher".
